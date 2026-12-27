@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Голос ученого — комьюнити-платформа технологических проектов</title>
+<meta name="description" content="Открытая платформа технологических проектов: прозрачность, автоматизация, доказательность">
+<meta name="author" content="Безгласная Елена Алексеевна">
+<meta name="theme-color" content="#2C1A0E">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232C1A0E'/><text y='.85em' x='.14em' font-size='80' fill='%23B8933A'>%D0%93</text></svg>">
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://googleapis.com">
+<link rel="stylesheet" href="style.css">
+
+<!-- Open Source библиотеки через CDN (Apache 2.0 / MIT) -->
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand" onclick="app.navigate('home')">
+      <svg width="26" height="26" viewBox="0 0 240 240" aria-hidden="true">
+        <polygon points="120,20 198.2,57.7 217.5,142.3 163.4,210.1 76.6,210.1 22.5,142.3 41.8,57.7" fill="none" stroke="#B8933A" stroke-width="14"/>
+        <polygon points="120,55 178.6,83.2 168.7,131.1 141.7,165 76.6,195 52,136.7 80.9,88.8" fill="rgba(184,147,58,.4)" stroke="#B8933A" stroke-width="10"/>
+      </svg>
+      Голос <span>ученого</span>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-tab="home" onclick="app.navigate('home')">Публикации и проекты</button>
+      <button class="nav-btn" data-tab="experts" onclick="app.navigate('experts')">Витрина сопровождающих</button>
+      <button class="nav-btn" data-tab="editor" onclick="app.navigate('editor')">+ Написать публикацию</button>
+      <button class="nav-btn" data-tab="profile" onclick="app.navigate('profile')">Мой кабинет и ачивки</button>
+    </nav>
+
+    <div class="role-bar">
+      <span style="color:var(--c-on-dark-mid)">Роль:</span>
+      <select id="roleSwitcher" class="role-select" onchange="app.switchRole(this.value)">
+        <option value="guest">Гость (Чтение)</option>
+        <option value="team" selected>Тест Тестович (Команда • ТестТТ)</option>
+        <option value="expert">Тест Экспертович (Наставник • ТестЭЭ)</option>
+        <option value="observer">Наблюдатель (Быстрый вход)</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Платформа <span>технологических проектов</span></h1>
+      <p>Единое открытое пространство 24/7: команды ведут хронологический дневник гипотез и «честных граблей», эксперты оценивают проработку 360°, а система собирает доказательное портфолио.</p>
+      <div class="triad">Прозрачность • Автоматизация • Доказательность</div>
+      <div>
+        <span class="demo-banner">Демо-прототип на заглушках (ТестТТ, Тестовый проект №1). Подключение Google Таблиц с «Карантином» — в файле data.js.</span>
+      </div>
+    </div>
+    <div style="justify-self:end; text-align:right">
+      <button class="btn btn-primary" onclick="app.navigate('editor')">Опубликовать разбор проекта</button>
+      <div style="margin-top:10px; font-size:.82rem; color:var(--c-on-dark-mid)">Все материалы проходят слой «Карантин»</div>
+    </div>
+  </div>
+</section>
+
+<main id="appRoot" class="wrap"></main>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) app.closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div class="toast" id="toastBox" role="status"></div>
+
+<footer>
+  <div class="wrap">
+    <ul class="f-row" style="font-weight:700; color:var(--c-text)">
+      <li>© 2026 Елена Безгласная, автор концепции и методологии платформы «Голос ученого»</li>
+    </ul>
+    <ul class="f-row">
+      <li>Канал <a href="https://t.me" target="_blank" rel="noopener">«Без шума»</a></li>
+      <li>Инструмент <a href="https://github.io" target="_blank" rel="noopener">Профиль публичного голоса</a></li>
+      <li>ИП Безгласная Елена Алексеевна, ИНН 631503578469</li>
+      <li><a href="https://tilda.ws" target="_blank" rel="noopener">Политика данных (152-ФЗ)</a></li>
+      <li><a href="https://creativecommons.org" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
