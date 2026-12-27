@@ -60,6 +60,12 @@ nav{padding-block:6px}nav .logo a{display:flex;align-items:center;gap:12px;paddi
 nav>a{font-weight:500}nav>a.active{color:#ffdc88}
 @media(min-width:851px) and (min-height:600px){header{height:80px}aside.fixed,.front aside.fixed{top:98px;height:calc(100dvh - 116px)}.fixed .box:first-child{max-height:calc(100dvh - 481px)}}
 @media(max-width:850px){nav .logo a{justify-content:center;font-size:21px}.logo em{font-size:15px}.logo svg{width:47px}nav{gap:4px;padding:10px 8px}nav>a{font-size:clamp(12px,3.55vw,15px);padding:5px 2px}}
+@media(min-width:851px) and (min-height:600px){
+ .split:has(>aside.fixed){min-height:calc(100dvh - 116px)}
+ .split #results>article:last-child{margin-bottom:0}
+ aside.fixed,.front aside.fixed{height:calc(100dvh - 116px - var(--rail-inset,0px))}
+ .fixed .box:first-child{max-height:max(136px,calc(100dvh - 481px - var(--rail-inset,0px)))}
+}
 </style>
 <div id="demo" style="background:#f2e4c9;text-align:center;padding:8px 12px;font-size:14px;line-height:1.55"><b id="mode">Демо</b> · Изменения видны только в этом браузере. Используйте вымышленные данные.　<a href="#guide" class="link">Что попробовать?</a></div><header><nav id="nav"></nav></header><main id="root"></main><footer>© Елена Безгласная · Голос ученого　<a href="#about">О платформе и правилах</a>　<a href="#account">Демо · Сменить участника</a></footer>
 <dialog id="modal"></dialog><div class="dark" id="notice"></div>
@@ -275,13 +281,24 @@ async function publish(mode){let f=$('article'),d=Object.fromEntries(new FormDat
 if(!role(p))return
 if(!live(p)&&!confirm('Возобновить проект публикацией?'))return;p.closed=false;p.date=now();A.push({...d,uid:me(),date:p.date,role:role(p),likes:[[],[],[]],comments:[]});delete s.draft[me()];go('post/'+(A.length-1))}
 function guide(){return '<section class="box narrow"><h1>Знакомство с платформой</h1><p>Здесь можно безопасно попробовать разные роли. Все персонажи и проекты демонстрационные. Комментарии не отправляются коллегам. Не вводите личные данные или закрытую информацию.</p><ol><li>В '+link('home','ленте')+' откройте новость, поставьте реакцию и напишите комментарий.</li><li>В разделе '+link('requests','Ищут помощи')+' откликнитесь на запрос другой команды.</li><li>В '+link('account','кабинете')+' выберите Анну Иванову. Откройте '+link('post/0','публикацию о датчике')+' и поблагодарите за совет.</li><li>Чтобы испытать опрос, выберите Алексея Смирнова, затем «Написать» → «Экспертная колонка» → «Опрос». Для теста используйте ссылку https://example.org. У остальных авторов материал попадёт в кабинет «Редакция».</li><li>Посмотрите '+link('projects','проекты')+' и '+link('people','Людей рядом')+'.</li></ol><p>Обратную связь отправьте организатору отдельно. Что было интересно, что осталось непонятным и что оказалось полезным?</p>'+btn('home','Перейти в ленту','dark')+'</section>'}
+// Keep both columns above the footer while the requests list absorbs the change.
+function fitRail(){
+ const rail=document.querySelector('aside.fixed')
+ if(!rail||!matchMedia('(min-width:851px) and (min-height:600px)').matches)return
+ const bounds=rail.parentElement.getBoundingClientRect()
+ const inset=Math.max(0,bounds.top-98)+Math.max(0,innerHeight-18-bounds.bottom)
+ rail.style.setProperty('--rail-inset',inset+'px')
+}
+window.addEventListener('scroll',fitRail,{passive:true})
+window.addEventListener('resize',fitRail)
+new ResizeObserver(fitRail).observe($('root'))
 function render(){if(location.pathname.includes('/preview/'))$('mode').textContent='Предпросмотр · тестовая версия';document.body.classList.toggle('front',['','#','#home'].includes(location.hash));
 if(editor){let old=editor;editor=null;old.destroy?.()}
 let [r='home',id,src]=location.hash.slice(1).split('/'),i=/^\d+$/.test(id)?+id:undefined
 $('nav').innerHTML='<strong class="logo"><a href="#home"><svg width="51" height="32" viewBox="0 0 52 32" style="vertical-align:middle"><path d="M1 17H10L14 10L18 28L23 2L27 31L32 6L36 22L40 13L44 17H51" fill="none" stroke="#efbf56" stroke-width="2"/></svg><span>Голос ученого<em>Где здесь наука?</em></span></a></strong>'+arr([['home','Лента'],['projects','Проекты'],['people','Люди рядом'],['account',user()?'Мой кабинет':'Войти']],([h,t])=>'<a href="#'+h+'" class="'+(r===h||r==="project"&&h==="projects"||r==="archive"&&h==="projects"||r==="person"&&h==="people"||!r&&h==='home'?'active':'')+'">'+t+'</a>')
 let pages={home,guide,projects:()=>projects(false),archive:()=>projects(true),project:()=>P[i]&&project(i),people,person:()=>U[i]&&profile(i),account,requests,request:()=>Q[i]&&request(Q[i],true),post:()=>A[i]&&'<div class="box">'+link('home','← К ленте')+'</div>'+post(A[i],true),write:()=>write(i,/^\d+$/.test(src)?+src:undefined),create:()=>create(undefined,i),edit:()=>P[i]&&create(i),about:()=>'<div class="box"><h1>Голос ученого</h1>Открытое сообщество технологических проектов. Публикуйте свои материалы, указывайте источники и уважайте авторство. Это демонстрация с вымышленными людьми и локальными данными. Не вводите личные данные. Ссылки на записи работают в том же браузере. Вход и проверка прав условные.</div>'}
 $('root').className=['post','create','write','edit','requests','request','person'].includes(r)?'narrow':''
-$('root').innerHTML=(Object.hasOwn(pages,r)?pages[r]():home())||'Запись недоступна в этом браузере';initEditor()
+$('root').innerHTML=(Object.hasOwn(pages,r)?pages[r]():home())||'Запись недоступна в этом браузере';initEditor();fitRail()
 }
 window.onhashchange=()=>{$('modal').close();idx=0;render();scrollTo(0,0)};render()
 </script></html>
