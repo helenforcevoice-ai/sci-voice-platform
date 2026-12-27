@@ -51,6 +51,8 @@ button,.btn,.front .actions button,.actions a{font-size:14px}
 .fixed .scroll details>a{display:block;flex:none;padding-top:6px}
 @media(min-width:851px) and (min-height:600px){.requests-list{max-height:none}.fixed .box:first-child{max-height:calc(100dvh - 465px)}}
 @media(max-width:850px),(max-height:599px){.fixed .box.scroll,.front .fixed .box.scroll{max-height:none}}
+.desk{max-width:1140px;margin:6px auto}.desk h1,.desk h2,.desk h3{margin:0}.deskLayout{display:grid;grid-template-columns:265px minmax(0,1fr);gap:24px;align-items:start;margin-top:22px}.deskMenu>div:last-child{display:grid;gap:4px;padding-top:12px;border-top:1px solid #e6decd}.deskMenu>div:last-child a{padding:9px 12px;border-radius:7px}.deskMenu .selected,.deskMenu a:hover{background:#f6e8ca;font-weight:600}.deskRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #ede5d8;padding:14px 0}.deskRow:last-child{padding-bottom:0}.deskRow .muted{margin-top:5px}.deskRow .link{text-decoration:none}.deskRow .link:hover{text-decoration:underline}.deskMain .box{padding:21px 24px}.deskMain .push,.picker{font-weight:400;font-size:14px;color:#70572f}.picker select{background:#fffaf0;margin-left:6px}.deskMain .box:has(.deskRow button.dark){border-left:4px solid #bd8e37}
+@media(max-width:820px){.deskLayout{display:block}.deskMenu>div:last-child{grid-template-columns:1fr 1fr;font-size:14px}.deskMenu>div:last-child a{padding:6px}.deskMain .box{padding:15px}.picker select{margin:4px 0}.deskRow .grow{min-width:100%}}
 </style>
 <div id="demo" style="background:#f2e4c9;text-align:center;padding:8px 12px;font-size:14px;line-height:1.55"><b id="mode">Демо</b> · Изменения видны только в этом браузере. Используйте вымышленные данные.　<a href="#guide" class="link">Что попробовать?</a></div><header><nav id="nav"></nav></header><main id="root"></main><footer>© Елена Безгласная · Голос ученого　<a href="#about">О платформе и правилах</a>　<a href="#account">Демо · Сменить участника</a></footer>
 <dialog id="modal"></dialog><div class="dark" id="notice"></div>
@@ -147,7 +149,48 @@ return '<section class="box card">'+person(i)+(u.verified?'<b>✓ Доверен
 function switchUser(i){s.me=i;go('account')}
 function review(i,yes){let p=P[i];if(yes){p.status='live';p.date=now()}else{let reason=prompt('Причина возврата');if(!reason)return;p.reason=reason;p.status='returned'}go()}
 function activity(){return arr(A.filter(a=>a.uid===me()&&a.comments.length),a=>'<p>'+link('post/'+A.indexOf(a),a.title+' · комментариев '+a.comments.length)+'</p>')}
-function account(){let u=user();return '<h1>Мой кабинет</h1><div class="box"><b>Демонстрационный вход</b><p>Данные видны только в этом браузере. Выберите участника для проверки его роли.</p><div class="row">'+arr(U,(x,i)=>button(x.name,'switchUser('+i+')',me()===i?'on':''))+button('Гость','switchUser(-1)')+'</div></div>'+(!u?'':person(me())+btn('create','Создать проект')+btn('requests','Запросы')+'<h2>Экспертная колонка</h2>'+queue()+'<h2>Входящие</h2>'+activity()+arr(s.joins,(j,i)=>!j.done&&j.to===me()?'<div class="box">'+esc(P[j.pid].name+' · '+U[j.uid].name+' · '+j.role)+button('Принять','accept('+i+',true)')+button('Отклонить','accept('+i+',false)')+'</div>':'')+arr(Q.filter(q=>q.uid===me()||q.comments.some(c=>c.uid===me())),q=>(openQ(q)&&q.end-now()<=2*day?tag('Срок истекает','rust'):'')+request(q,false))+(mod()?'<h2>Модерация</h2>'+arr(P,(p,i)=>p.status==='pending'?'<div class="box">'+link('project/'+i,p.name)+' '+esc(p.desc)+button('Одобрить','review('+i+',true)')+button('Вернуть','review('+i+',false)')+'</div>':'')+arr(U,(_,i)=>person(i)):'')+'<details class="box"><summary>Настройки профиля</summary>'+form(field('role','Специализация',u.role,'required')+field('skills','Компетенции',u.skills)+field('bio','Чем могу помочь',u.bio,'maxlength=250',true)+'<label><input name="ready" type="checkbox" '+(u.ready?'checked':'')+'> Готов помогать проектам</label>','setProfile')+'</details><h2>Мои проекты и подписки</h2>'+arr(P,(p,i)=>role(p)||p.followers.includes(me())?'<p>'+link('project/'+i,p.name)+' '+esc(role(p)||'Подписка')+'</p>':'')+(s.draft[me()]?btn('write/new','Открыть черновик'):'')+'<h2>Библиотека</h2>'+arr(mybook(),i=>post(A[i]))+profile(me()))}
+function account(){
+ const u=user(),uid=me()
+ const picker='<label class="picker">Демо · Сменить участника <select onchange="switchUser(Number(this.value))"><option value="-1" '+(!u?'selected':'')+'>Гость</option>'+arr(U,(x,i)=>'<option value="'+i+'" '+(uid===i?'selected':'')+'>'+esc(x.name)+' · '+esc(x.role)+'</option>')+'</select></label>'
+ if(!u)return '<div class="box narrow"><h1>Войти в демоверсию</h1><p>Выберите участника. Чтобы проверить заявки и публикации, выберите «Редакция».</p>'+picker+'</div>'
+ const mine=P.filter(role),posts=A.filter(a=>a.uid===uid).sort((a,b)=>b.date-a.date),subs=P.filter(p=>p.followers.includes(uid))
+ const asks=Q.filter(q=>q.uid===uid),responses=Q.filter(q=>q.uid!==uid&&q.comments.some(c=>c.uid===uid)),draft=s.draft[uid]
+ const invites=s.joins.filter(j=>!j.done&&j.to===uid),due=asks.filter(q=>openQ(q)&&q.end-now()<=2*day)
+ const pending=P.filter(p=>p.status==='pending'),reviews=s.queue.filter(d=>!d.status)
+ const feedback=[...posts,...asks].flatMap(o=>o.comments.filter(c=>c.uid!==uid).map(c=>({o,c}))).sort((a,b)=>b.c.date-a.c.date)
+ const sections={overview:'Обзор',inbox:'Входящие',projects:'Мои проекты',posts:'Мои публикации',help:'Запросы и отклики',subs:'Подписки',books:'Закладки',settings:'Настройки профиля'}
+ if(mod())sections.review='Модерация'
+ let page=location.hash.split('/')[1];if(!Object.hasOwn(sections,page))page='overview'
+ const row=(title,desc,action='')=>'<div class="deskRow"><div class="grow"><b>'+title+'</b><div class="muted">'+desc+'</div></div>'+action+'</div>'
+ const panel=(name,body,more='')=>body?'<section class="box"><div class="row"><h3>'+name+'</h3><span class="push">'+more+'</span></div>'+body+'</section>':''
+ const empty=(msg,action='')=>'<div class="box">'+msg+' '+action+'</div>'
+ const projectRow=p=>row(link('project/'+P.indexOf(p),p.name),esc(role(p))+' · '+(live(p)?esc(p.stage):p.status==='pending'?'На проверке':p.status==='returned'?'На доработке':'Архив'),live(p)?btn('write/'+P.indexOf(p),'Написать'):btn('project/'+P.indexOf(p),'Открыть'))
+ const postRow=a=>row(link('post/'+A.indexOf(a),a.title),esc(P[a.pid]?.name||'Экспертная колонка')+' · '+date(a.date)+' · Комментариев '+a.comments.length)
+ const reply=({o,c})=>row(link((A.includes(o)?'post/'+A.indexOf(o):'request/'+Q.indexOf(o)),o.title),esc(U[c.uid].name)+' · '+esc(c.text.slice(0,115))+(c.text.length>115?'…':''))
+ const invite=j=>row(link('project/'+j.pid,P[j.pid].name),esc((j.uid===uid?'Вас приглашают':U[j.uid].name+' хочет присоединиться')+' · '+j.role),button('Принять','accept('+s.joins.indexOf(j)+',true)','dark')+button('Отклонить','accept('+s.joins.indexOf(j)+',false)'))
+ const deadlines=arr(due,q=>row(link('request/'+Q.indexOf(q),q.title),'Запрос закроется '+stamp(q.end),button('Продлить на 10 дней','Q['+Q.indexOf(q)+'].end+=10*day;go()')))
+ const draftRow=draft?row(esc(draft.title||'Без заголовка'),'Черновик',btn('write/new','Продолжить')):''
+ const returned=arr(mine.filter(p=>p.status==='returned'),p=>row(esc(p.name),'На доработке · '+esc(p.reason),btn('edit/'+P.indexOf(p),'Исправить')))
+ const reviewCount=pending.length+reviews.length
+ const tasks=(mod()&&reviewCount?row('Материалов на проверке · '+reviewCount,'Проекты и экспертная колонка',btn('account/review','Проверить')):'')+arr(invites,invite)+returned+deadlines
+ const tabs=arr(Object.keys(sections),id=>'<a class="'+(id===page?'selected':'')+'" href="#account/'+id+'">'+sections[id]+'</a>')
+ let body=''
+ switch(page){
+ case 'overview':
+ body=panel('Требует внимания',tasks)+panel('Мои проекты',arr(mine.slice(0,3),projectRow),link('account/projects','Все проекты'))+panel('Последние ответы',arr(feedback.slice(0,2),reply),link('account/inbox','Все входящие'))+panel('Публикации',draftRow+arr(posts.slice(0,1),postRow),link('account/posts','Все публикации'))
+ if(!body)body=empty('Начните с поиска интересного проекта.',btn('projects','Открыть витрину'))
+ break
+ case 'inbox':body=panel('Приглашения и заявки',arr(invites,invite))+panel('Комментарии и отклики',arr(feedback,reply))+panel('Благодарности',thanks(null,uid).join('<hr>'))||empty('Приглашений и ответов пока нет.');break
+ case 'projects':body=panel('Проекты с моим участием',arr(mine,projectRow))||empty('Вы пока не участвуете в проектах.',btn('projects','Найти проект'));break
+ case 'posts':body=panel('Черновик',draftRow)+panel('Экспертная колонка',arr(s.queue.filter(d=>d.uid===uid&&d.status!=='Опубликовано'),d=>row(esc(d.title),esc(d.status||'На проверке'))))+panel('Опубликовано',arr(posts,postRow))||empty('Здесь появятся ваши публикации и черновик.');break
+ case 'help':body=panel('Скоро закроются',deadlines)+panel('Мои запросы',arr(asks,q=>row(link('request/'+Q.indexOf(q),q.title),(openQ(q)?'До '+date(q.end):'Закрыт')+' · Откликов '+q.comments.length)))+panel('Мои отклики',arr(responses,q=>row(link('request/'+Q.indexOf(q),q.title),esc(P[q.pid].name))))+btn('requests','Все открытые запросы');break
+ case 'subs':body=panel('Проекты, за которыми я слежу',arr(subs,p=>row(link('project/'+P.indexOf(p),p.name),esc(p.stage),follow(P.indexOf(p)))))||empty('Подпишитесь на проект, чтобы он появился здесь.',btn('projects','Найти проект'));break
+ case 'books':body=panel('Сохранённые материалы',arr(mybook(),i=>postRow(A[i])))||empty('Нажмите «В закладки» под публикацией.',btn('home','В ленту'));break
+ case 'settings':body=panel('Что увидят другие',form(field('role','Специализация',u.role,'required')+field('skills','Компетенции',u.skills)+field('bio','Чем могу помочь',u.bio,'maxlength=250',true)+'<label><input name="ready" type="checkbox" '+(u.ready?'checked':'')+'> Готов помогать проектам</label>','setProfile'));break
+ case 'review':body=panel('Проекты',arr(pending,p=>row(link('project/'+P.indexOf(p),p.name),esc(p.desc),button('Одобрить','review('+P.indexOf(p)+',true)')+button('Вернуть','review('+P.indexOf(p)+',false)'))))+panel('Публикации',queue())+panel('Проверка экспертов',arr(U,(_,i)=>person(i)));break
+ }
+ return '<div class="desk"><div class="row"><h1 class="grow">Мой кабинет</h1>'+picker+'</div><div class="deskLayout"><div class="box deskMenu">'+person(uid)+'<p>'+link('person/'+uid,'Профиль и достижения')+'</p><div>'+tabs+'</div></div><div class="deskMain"><div class="row"><h2 class="grow">'+sections[page]+'</h2>'+btn('write/new','+ Написать','dark')+btn('create','Создать проект')+'</div>'+body+'</div></div></div>'
+}
 function setProfile(d){Object.assign(user(),d,{ready:!!d.ready});go()}
 let editId,source
 function create(i,src){editId=i;source=src;let p=P[i]||{};if(!user()||p.owner!=null&&p.owner!==me())return btn('account','Войти как руководитель');return '<div class="box"><h1>'+(p.name?'Настройки проекта':'Новый проект')+'</h1>'+(P[src]?'На основе '+esc(P[src].name):'')+form(field('name','Название',p.name,'required maxlength=90')+field('desc','Описание · до 250 знаков',p.desc,'required maxlength=250',true)+field('tags','Направления через запятую',p.tags,'required')+select('stage','Стадия',stages,p.stage)+field('cover','Ссылка на обложку',p.cover,'type=url')+field('url','Публичная ссылка',p.url,'type=url')+'<label><input type="checkbox" name="hiring" '+(p.hiring?'checked':'')+'> Ищем в команду</label>','saveProject')+'</div>'}
@@ -189,7 +232,7 @@ if(editor){let old=editor;editor=null;old.destroy?.()}
 let [r='home',id,src]=location.hash.slice(1).split('/'),i=/^\d+$/.test(id)?+id:undefined
 $('nav').innerHTML='<strong class="logo"><a href="#home"><svg width="51" height="32" viewBox="0 0 52 32" style="vertical-align:middle"><path d="M1 17H10L14 10L18 28L23 2L27 31L32 6L36 22L40 13L44 17H51" fill="none" stroke="#efbf56" stroke-width="2"/></svg> Голос ученого</a></strong>'+arr([['home','Лента'],['projects','Проекты'],['people','Люди рядом'],['account',user()?'Мой кабинет':'Войти']],([h,t])=>'<a href="#'+h+'" class="'+(r===h||!r&&h==='home'?'active':'')+'">'+t+'</a>')
 let pages={home,guide,projects:()=>projects(false),archive:()=>projects(true),project:()=>P[i]&&project(i),people,person:()=>U[i]&&profile(i),account,requests:()=>'<h1>Ищут помощи</h1>'+arr(Q.filter(openQ),q=>request(q,false)),request:()=>Q[i]&&request(Q[i],true),post:()=>A[i]&&'<div class="box">'+link('home','← К ленте')+'</div>'+post(A[i],true),write:()=>write(i,/^\d+$/.test(src)?+src:undefined),create:()=>create(undefined,i),edit:()=>P[i]&&create(i),about:()=>'<div class="box"><h1>Голос ученого</h1>Открытое сообщество технологических проектов. Публикуйте свои материалы, указывайте источники и уважайте авторство. Это демонстрация с вымышленными людьми и локальными данными. Не вводите личные данные. Ссылки на записи работают в том же браузере. Вход и проверка прав условные.</div>'}
-$('root').className=['post','create','write','edit','account','request','person'].includes(r)?'narrow':''
+$('root').className=['post','create','write','edit','request','person'].includes(r)?'narrow':''
 $('root').innerHTML=(Object.hasOwn(pages,r)?pages[r]():home())||'Запись недоступна в этом браузере';initEditor()
 }
 window.onhashchange=()=>{$('modal').close();idx=0;render();scrollTo(0,0)};render()
