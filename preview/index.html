@@ -66,6 +66,25 @@ nav>a{font-weight:500}nav>a.active{color:#ffdc88}
  aside.fixed,.front aside.fixed{height:calc(100dvh - 116px - var(--rail-inset,0px))}
  .fixed .box:first-child{max-height:max(136px,calc(100dvh - 481px - var(--rail-inset,0px)))}
 }
+/* The ranking always has room for three rows. Only the requests list flexes. */
+.front aside.fixed>.box.ranking{max-height:none;overflow:visible}
+.ranking .row a{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ranking .row :is(.avatar,.tag,b){flex-shrink:0}
+@media(min-width:851px) and (min-height:600px){
+ .front aside.fixed>.box.ranking{height:204px;padding:12px 16px}
+ .ranking h2{margin-bottom:4px;line-height:22px}
+ .front .ranking small{display:block;line-height:20px;margin-bottom:4px;font-size:14px}
+ .front .ranking .line.row{height:42px;padding:0;gap:8px}
+ .front .ranking .line.row .avatar{line-height:24px;padding:0}
+}
+@media(min-width:851px) and (min-height:600px) and (max-height:690px){
+ .front aside.fixed>.box.ranking{height:162px;padding:6px 12px}
+ .front .ranking .line.row{height:32px}
+ .front .ranking .line.row .tag{font-size:14px;padding:2px 8px}
+ .front aside.fixed{gap:9px}
+ .front .fixed .box.scroll{padding:5px 12px}
+ .front .fixed .scroll summary{margin-bottom:2px}
+}
 </style>
 <div id="demo" style="background:#f2e4c9;text-align:center;padding:8px 12px;font-size:14px;line-height:1.55"><b id="mode">Демо</b> · Изменения видны только в этом браузере. Используйте вымышленные данные.　<a href="#guide" class="link">Что попробовать?</a></div><header><nav id="nav"></nav></header><main id="root"></main><footer>© Елена Безгласная · Голос ученого　<a href="#about">О платформе и правилах</a>　<a href="#account">Демо · Сменить участника</a></footer>
 <dialog id="modal"></dialog><div class="dark" id="notice"></div>
@@ -148,7 +167,7 @@ function queue(){return arr(s.queue,(d,i)=>mod()&&!d.status?'<div class="box">'+
 function feed(pid){return '<div class="row"><h1 class="grow">'+(pid==null?'Свежие новости':'Публикации')+'</h1>'+(user()&&(pid==null||role(P[pid]))?btn('write/'+(pid??'new'),'+ Написать','dark'):'')+'</div>'+filterBox(A.filter(a=>pid==null?(a.pid===null||live(P[a.pid])):pid===a.pid).sort((a,b)=>b.date-a.date),[...(pid==null?[['Все публикации',['Новости проектов','Экспертная колонка'],(a,v)=>(a.pid===null)===(v==='Экспертная колонка')]]:[]),['Все рубрики',pid==null?[...rub,...formats]:rub,(a,v)=>a.rub===v]],(a,test)=>test?[a.title,a.lead,a.tags,(P[a.pid]?.name||'Экспертная колонка'),U[a.uid].name].join(' '):post(a))}
 function badge(p){return '<span class="avatar">'+esc(p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())+'</span>'}
 function stamp(t){let n=new Date(t);return (n.toDateString()===new Date().toDateString()?'Сегодня':date(t))+', '+n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
-function home(){return '<div class="split"><div>'+feed()+'</div><aside class="fixed"><div class="box"><h2>ТОП-3 проекта недели</h2><small>Вовлечённые читатели за 7 дней</small>'+arr(top3(),(x,i)=>'<div class="line row">'+tag(i+1,'gold')+badge(x.p)+link('project/'+x.i,x.p.name)+'<b class="push">'+x.n+'</b></div>')+'</div>'+help()+'</aside></div>'}
+function home(){return '<div class="split"><div>'+feed()+'</div><aside class="fixed"><div class="box ranking"><h2>ТОП-3 проекта недели</h2><small>Вовлечённые читатели за 7 дней</small>'+arr(top3(),(x,i)=>'<div class="line row">'+tag(i+1,'gold')+badge(x.p)+'<a href="#project/'+x.i+'" title="'+esc(x.p.name)+'">'+esc(x.p.name)+'</a>'+'<b class="push">'+x.n+'</b></div>')+'</div>'+help()+'</aside></div>'}
 function awards(p){let a=A.filter(x=>x.pid===P.indexOf(p));return (a.length?tag('Первый голос'):'')+(a.length>=3?tag('В ритме науки'):'')+arr([[2,'Честные грабли'],[3,'Полевой игрок'],[4,'Релизер']].filter(([i])=>a.some(x=>x.rub===rub[i])).slice(0,1),x=>tag(x[1]))}
 function projects(archive){let l=P.filter(p=>p.status==='live'&&live(p)!==archive).sort((a,b)=>b.date-a.date)
 return '<div class="row"><h1 class="grow">Проекты</h1>'+(user()?btn('create','+ Создать проект','dark'):'')+'</div><div class="row">'+btn('projects','Активные проекты',archive?'':'on')+btn('archive','Кладбище проектов',archive?'on':'')+'</div>'+filterBox(l,[['Все направления',[...new Set(l.flatMap(p=>tags(p.tags)))],(p,t)=>tags(p.tags).includes(t)],['Все стадии',stages,(p,t)=>p.stage===t],...(archive?[]:[['Все запросы',['Ищут помощи','Ищут в команду'],(p,t)=>t==='Ищут помощи'?Q.some(q=>P[q.pid]===p&&openQ(q)):p.hiring]])],(p,test)=>{let i=P.indexOf(p);return test?p.name+' '+p.desc+' '+p.tags:'<article class="box card"><div style="position:relative">'+pic(i===0?river:p.cover,p.name)+'<div style="position:absolute;top:6px;right:4px">'+awards(p)+'</div></div><h2>'+esc(p.name)+'</h2><div>'+tag(p.stage,'gold')+arr(tags(p.tags),t=>tag(t))+'</div><p>'+esc(p.desc)+'</p><p class="muted">Участников '+ids(p.members).length+' · Люди рядом · '+ids(p.helpers).length+'<br>Публикаций '+A.filter(x=>x.pid===i).length+' · Подписчиков '+p.followers.length+'<br>Обновлено '+date(p.date)+'</p><div>'+(p.hiring&&!archive?tag('Ищут в команду','rust'):'')+(Q.some(q=>q.pid===i&&openQ(q))?tag('Ищут помощи','rust'):'')+(archive?'Продолжений · '+P.filter(x=>x.src===i&&x.status==='live').length:'')+'</div><div class="row tail">'+btn('project/'+i,archive?'История':'Открыть','dark')+(archive?btn('create/'+i,'Развить идею'):follow(i))+'</div></article>'},true)}
