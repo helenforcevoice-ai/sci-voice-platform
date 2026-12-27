@@ -52,11 +52,11 @@ button,.btn,.front .actions button,.actions a{font-size:14px}
 @media(min-width:851px) and (min-height:600px){.requests-list{max-height:none}.fixed .box:first-child{max-height:calc(100dvh - 465px)}}
 @media(max-width:850px),(max-height:599px){.fixed .box.scroll,.front .fixed .box.scroll{max-height:none}}
 </style>
-<header><nav id="nav"></nav></header><main id="root"></main><footer>© Елена Безгласная · Голос ученого　<a href="#about">О платформе и правилах</a>　<a href="#account">Демо · Сменить участника</a></footer>
+<div id="demo" style="background:#f2e4c9;text-align:center;padding:8px 12px;font-size:14px;line-height:1.55"><b id="mode">Демо</b> · Изменения видны только в этом браузере. Используйте вымышленные данные.　<a href="#guide" class="link">Что попробовать?</a></div><header><nav id="nav"></nav></header><main id="root"></main><footer>© Елена Безгласная · Голос ученого　<a href="#about">О платформе и правилах</a>　<a href="#account">Демо · Сменить участника</a></footer>
 <dialog id="modal"></dialog><div class="dark" id="notice"></div>
 <script async src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@2.30.8/dist/editorjs.umd.js"></script>
 <script>
-const $=id=>document.getElementById(id),day=86400000,now=()=>Date.now(),key='voice-community-1',esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const $=id=>document.getElementById(id),day=86400000,now=()=>Date.now(),key=location.pathname.includes('/preview/')?'voice-preview-1':'voice-community-1',esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const rub=['В поиске ответа','Научная находка','Честные грабли','Полевой тест','Релиз','События','В работе'],stages=['Идея','Исследование','Разработка','Апробация','Внедрение','Масштабирование'],rx=['Интересно','Полезно','Есть вопросы'],effects=['Сэкономили время','Сократили расходы','Улучшили продукт','Нашли решение проблемы','Избежали ошибки','Получили новые знания','Другое']
 const photo=['https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900','https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=900']
 function seed(){
@@ -66,7 +66,8 @@ let posts=projects.map((p,i)=>({pid:i,uid:i?3:0,role:i?'Руководитель
 posts[0].comments=[{uid:1,text:'Попробуйте закрепить датчик на штативе.',date:now()},{uid:2,text:'А температуру воды записывали?',date:now()}];posts[1].comments=[{uid:1,text:'Попробуйте ёмкостный датчик.',date:now(),thanks:['Сократили расходы']}]
 return {people,projects,posts,me:0,book:{},draft:{},joins:[],requests:['Найти лабораторию для анализа проб','Подобрать датчики влажности','Проверить методику занятия'].map((title,pid)=>({title,pid,uid:pid?3:0,end:now()+day*(pid+1),comments:[]}))}
 }
-let s=JSON.parse(localStorage.getItem(key)||'null')||seed(),timer,editor,idx=0
+function restore(){try{return JSON.parse(localStorage.getItem(key)||'null')||seed()}catch{return seed()}}
+let s=restore(),timer,editor,idx=0
 if(!s.homeV2){
 if(s.posts[2]?.title==='Мы дали классу слишком много подсказок')s.posts[2].date=s.posts[0].date-86400000+1
 if(s.requests.length===3&&s.projects[0]?.name==='Чистая вода'){
@@ -182,11 +183,12 @@ async function publish(mode){let f=$('article'),d=Object.fromEntries(new FormDat
 }
 if(!role(p))return
 if(!live(p)&&!confirm('Возобновить проект публикацией?'))return;p.closed=false;p.date=now();A.push({...d,uid:me(),date:p.date,role:role(p),likes:[[],[],[]],comments:[]});delete s.draft[me()];go('post/'+(A.length-1))}
-function render(){document.body.classList.toggle('front',['','#','#home'].includes(location.hash));
+function guide(){return '<section class="box narrow"><h1>Знакомство с платформой</h1><p>Здесь можно безопасно попробовать разные роли. Все персонажи и проекты демонстрационные. Комментарии не отправляются коллегам. Не вводите личные данные или закрытую информацию.</p><ol><li>В '+link('home','ленте')+' откройте новость, поставьте реакцию и напишите комментарий.</li><li>В разделе '+link('requests','Ищут помощи')+' откликнитесь на запрос другой команды.</li><li>В '+link('account','кабинете')+' выберите Анну Иванову. Откройте '+link('post/0','публикацию о датчике')+' и поблагодарите за совет.</li><li>Чтобы испытать опрос, выберите Алексея Смирнова, затем «Написать» → «Экспертная колонка» → «Опрос». Для теста используйте ссылку https://example.org. У остальных авторов материал попадёт в кабинет «Редакция».</li><li>Посмотрите '+link('projects','проекты')+' и '+link('people','Людей рядом')+'.</li></ol><p>Обратную связь отправьте организатору отдельно. Что было интересно, что осталось непонятным и что оказалось полезным?</p>'+btn('home','Перейти в ленту','dark')+'</section>'}
+function render(){if(location.pathname.includes('/preview/'))$('mode').textContent='Предпросмотр · тестовая версия';document.body.classList.toggle('front',['','#','#home'].includes(location.hash));
 if(editor){let old=editor;editor=null;old.destroy?.()}
 let [r='home',id,src]=location.hash.slice(1).split('/'),i=/^\d+$/.test(id)?+id:undefined
 $('nav').innerHTML='<strong class="logo"><a href="#home"><svg width="51" height="32" viewBox="0 0 52 32" style="vertical-align:middle"><path d="M1 17H10L14 10L18 28L23 2L27 31L32 6L36 22L40 13L44 17H51" fill="none" stroke="#efbf56" stroke-width="2"/></svg> Голос ученого</a></strong>'+arr([['home','Лента'],['projects','Проекты'],['people','Люди рядом'],['account',user()?'Мой кабинет':'Войти']],([h,t])=>'<a href="#'+h+'" class="'+(r===h||!r&&h==='home'?'active':'')+'">'+t+'</a>')
-let pages={home,projects:()=>projects(false),archive:()=>projects(true),project:()=>P[i]&&project(i),people,person:()=>U[i]&&profile(i),account,requests:()=>'<h1>Ищут помощи</h1>'+arr(Q.filter(openQ),q=>request(q,false)),request:()=>Q[i]&&request(Q[i],true),post:()=>A[i]&&'<div class="box">'+link('home','← К ленте')+'</div>'+post(A[i],true),write:()=>write(i,/^\d+$/.test(src)?+src:undefined),create:()=>create(undefined,i),edit:()=>P[i]&&create(i),about:()=>'<div class="box"><h1>Голос ученого</h1>Открытое сообщество технологических проектов. Публикуйте свои материалы, указывайте источники и уважайте авторство. Это демонстрация с вымышленными людьми и локальными данными. Не вводите личные данные. Ссылки на записи работают в том же браузере. Вход и проверка прав условные.</div>'}
+let pages={home,guide,projects:()=>projects(false),archive:()=>projects(true),project:()=>P[i]&&project(i),people,person:()=>U[i]&&profile(i),account,requests:()=>'<h1>Ищут помощи</h1>'+arr(Q.filter(openQ),q=>request(q,false)),request:()=>Q[i]&&request(Q[i],true),post:()=>A[i]&&'<div class="box">'+link('home','← К ленте')+'</div>'+post(A[i],true),write:()=>write(i,/^\d+$/.test(src)?+src:undefined),create:()=>create(undefined,i),edit:()=>P[i]&&create(i),about:()=>'<div class="box"><h1>Голос ученого</h1>Открытое сообщество технологических проектов. Публикуйте свои материалы, указывайте источники и уважайте авторство. Это демонстрация с вымышленными людьми и локальными данными. Не вводите личные данные. Ссылки на записи работают в том же браузере. Вход и проверка прав условные.</div>'}
 $('root').className=['post','create','write','edit','account','request','person'].includes(r)?'narrow':''
 $('root').innerHTML=(Object.hasOwn(pages,r)?pages[r]():home())||'Запись недоступна в этом браузере';initEditor()
 }
